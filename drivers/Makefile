@@ -246,3 +246,6 @@ obj-$(CONFIG_SPU_VERIFY) += spu_verify/
 
 # HyOS990: drivers da Xiaomi usados pelo HyperOS
 obj-y += xiaomi/
+
+# KernelSU-Next legado (código baixado pelo builder em drivers/kernelsu/)
+obj-$(CONFIG_KSU) += kernelsu/
