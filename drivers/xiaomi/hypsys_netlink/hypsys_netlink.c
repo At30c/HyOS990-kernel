@@ -7,6 +7,7 @@
  * yangshiguang <yangshiguang@xiaomi.com>
  */
 
+#include <linux/module.h>
 #include <linux/socket.h>
 #include <net/netlink.h>
 #include <net/net_namespace.h>
