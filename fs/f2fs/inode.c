@@ -736,6 +736,7 @@ retry:
 
 	if (err) {
 		f2fs_update_inode_page(inode);
+		set_sbi_flag(sbi, SBI_QUOTA_NEED_REPAIR);
 
 		/*
 		 * If both f2fs_truncate() and f2fs_update_inode_page() failed
@@ -749,9 +750,6 @@ retry:
 			f2fs_inode_synced(inode);
 			set_sbi_flag(sbi, SBI_NEED_FSCK);
 		}
-	}
-
-		set_sbi_flag(sbi, SBI_QUOTA_NEED_REPAIR);
 	}
 	sb_end_intwrite(inode->i_sb);
 no_delete:
