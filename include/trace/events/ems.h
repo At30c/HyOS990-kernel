@@ -15,6 +15,8 @@
 #include <linux/sched.h>
 #include <linux/tracepoint.h>
 
+struct rt_rq;	/* HyOS990: sem RT_GROUP_SCHED, nenhum cabeçalho anterior a declara */
+
 /*
  * Tracepoint for wakeup balance
  */
@@ -262,7 +264,11 @@ TRACE_EVENT(frt_load_rt_rq,
 	),
 
 	TP_fast_assign(
+#ifdef CONFIG_RT_GROUP_SCHED
 		__entry->cpu		= rt_rq->rq->cpu;
+#else
+		__entry->cpu		= container_of(rt_rq, struct rq, rt)->cpu;
+#endif
 		__entry->load		= rt_rq->avg.load_avg;
 		__entry->util		= rt_rq->avg.util_avg;
 	),

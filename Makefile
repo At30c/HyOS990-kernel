@@ -944,6 +944,19 @@ KBUILD_CFLAGS   += $(call cc-option,-Werror=incompatible-pointer-types)
 # Require designated initializers for all marked structures
 KBUILD_CFLAGS   += $(call cc-option,-Werror=designated-init)
 
+# HyOS990: avisos que os clang 15+ passaram a emitir em código antigo da Samsung e
+# do 4.19 (o kernel de fábrica usava o clang 8). Continuam como aviso no log, mas
+# não interrompem o -Werror global da Samsung.
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=default-const-init-var-unsafe)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=default-const-init-field-unsafe)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=strict-prototypes)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=deprecated-non-prototype)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=void-pointer-to-int-cast)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=misleading-indentation)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=dangling-else)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=unused-but-set-variable)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=single-bit-bitfield-constant-conversion)
+
 # Ensure compilers do not transform certain loops into calls to wcslen()
 KBUILD_CFLAGS += -fno-builtin-wcslen
 

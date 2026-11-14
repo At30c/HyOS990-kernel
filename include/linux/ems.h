@@ -17,6 +17,7 @@
 #include <linux/sched/idle.h>
 
 struct rq;
+struct rt_rq;	/* HyOS990: sem RT_GROUP_SCHED, nenhum cabeçalho anterior a declara */
 
 enum {
 	STATES_FREQ = 0,

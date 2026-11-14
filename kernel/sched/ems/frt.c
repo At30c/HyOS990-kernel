@@ -67,7 +67,12 @@ bool frt_initialized;
 	WRITE_ONCE(*ptr, res);					\
 } while (0)
 
+#ifdef CONFIG_RT_GROUP_SCHED
 #define rt_entity_is_task(rt_se) (!(rt_se)->my_q)
+#else
+/* HyOS990: sem RT_GROUP_SCHED (exigência do Android), toda entidade RT é tarefa. */
+#define rt_entity_is_task(rt_se) (1)
+#endif
 
 /*
  * Signed add and clamp on underflow.
@@ -84,6 +89,7 @@ static inline struct task_struct *rt_task_of(struct sched_rt_entity *rt_se)
 	return container_of(rt_se, struct task_struct, rt);
 }
 
+#ifdef CONFIG_RT_GROUP_SCHED
 static inline struct rq *rq_of_rt_rq(struct rt_rq *rt_rq)
 {
 	return rt_rq->rq;
@@ -100,6 +106,23 @@ static inline struct rq *rq_of_rt_se(struct sched_rt_entity *rt_se)
 
 	return rt_rq->rq;
 }
+#else
+/* HyOS990: variantes sem RT_GROUP_SCHED, iguais às de kernel/sched/rt.c. */
+static inline struct rq *rq_of_rt_rq(struct rt_rq *rt_rq)
+{
+	return container_of(rt_rq, struct rq, rt);
+}
+
+static inline struct rq *rq_of_rt_se(struct sched_rt_entity *rt_se)
+{
+	return task_rq(rt_task_of(rt_se));
+}
+
+static inline struct rt_rq *rt_rq_of_se(struct sched_rt_entity *rt_se)
+{
+	return &rq_of_rt_se(rt_se)->rt;
+}
+#endif
 
 static struct kobject *frt_kobj;
 struct frt_attr {
@@ -504,7 +527,7 @@ void frt_init_entity_runnable_average(struct sched_rt_entity *rt_se)
 static void rt_rq_util_change(struct rt_rq *rt_rq)
 {
 	if (&this_rq()->rt == rt_rq)
-		cpufreq_update_util(rt_rq->rq, 0);
+		cpufreq_update_util(rq_of_rt_rq(rt_rq), 0);
 }
 
 static __always_inline u32
