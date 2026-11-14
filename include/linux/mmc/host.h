@@ -65,6 +65,9 @@ struct mmc_ios {
 #define MMC_TIMING_MMC_HS200	9
 #define MMC_TIMING_MMC_HS400	10
 #define MMC_TIMING_MMC_HS400_ES	11
+/* HyOS990: o CIP usa 11 e 12; deslocados porque o 11 é da Samsung. */
+#define MMC_TIMING_SD_EXP	12
+#define MMC_TIMING_SD_EXP_1_2V	13
 
 	unsigned char	signal_voltage;		/* signalling voltage (1.8V or 3.3V) */
 
@@ -180,6 +183,9 @@ struct mmc_host_ops {
 	void    (*ssclk_control)(struct mmc_host *host, int enable);
 
 	void	(*restore_host)(struct mmc_host *mmc);
+
+	/* Initialize an SD express card, mandatory for MMC_CAP2_SD_EXP. */
+	int	(*init_sd_express)(struct mmc_host *host, struct mmc_ios *ios);
 };
 
 struct mmc_cqe_ops {
@@ -343,7 +349,8 @@ struct mmc_host {
 #define MMC_CAP_UHS		(MMC_CAP_UHS_SDR12 | MMC_CAP_UHS_SDR25 | \
 				 MMC_CAP_UHS_SDR50 | MMC_CAP_UHS_SDR104 | \
 				 MMC_CAP_UHS_DDR50)
-/* (1 << 21) is free for reuse */
+/* HyOS990: bit 21 (livre no upstream) usado pelo NEED_RSP_BUSY do CIP; o 22 é da Samsung. */
+#define MMC_CAP_NEED_RSP_BUSY	(1 << 21)	/* Commands with R1B can't use R1. */
 #define MMC_CAP_RUNTIME_RESUME  (1 << 22)
 #define MMC_CAP_DRIVER_TYPE_A	(1 << 23)	/* Host supports Driver Type A */
 #define MMC_CAP_DRIVER_TYPE_C	(1 << 24)	/* Host supports Driver Type C */
@@ -362,6 +369,8 @@ struct mmc_host {
 #define MMC_CAP2_HS200_1_2V_SDR	(1 << 6)        /* can support */
 #define MMC_CAP2_HS200		(MMC_CAP2_HS200_1_8V_SDR | \
 				 MMC_CAP2_HS200_1_2V_SDR)
+#define MMC_CAP2_SD_EXP		(1 << 7)	/* SD express via PCIe */
+#define MMC_CAP2_SD_EXP_1_2V	(1 << 8)	/* SD express 1.2V */
 #define MMC_CAP2_CD_ACTIVE_HIGH	(1 << 10)	/* Card-detect signal active high */
 #define MMC_CAP2_RO_ACTIVE_HIGH	(1 << 11)	/* Write-protect signal active high */
 #define MMC_CAP2_NO_PRESCAN_POWERUP (1 << 14)	/* Don't power up before scan */
