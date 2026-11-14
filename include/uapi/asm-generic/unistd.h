@@ -737,8 +737,12 @@ __SC_COMP(__NR_io_pgetevents, sys_io_pgetevents, compat_sys_io_pgetevents)
 #define __NR_rseq 293
 __SYSCALL(__NR_rseq, sys_rseq)
 
+/* HyOS990: backports do Linux 5.x; os números seguem o upstream e o intervalo vazio cai em sys_ni_syscall. */
+#define __NR_close_range 436
+__SYSCALL(__NR_close_range, sys_close_range)
+
 #undef __NR_syscalls
-#define __NR_syscalls 294
+#define __NR_syscalls 437
 
 /*
  * 32 bit systems traditionally used different
