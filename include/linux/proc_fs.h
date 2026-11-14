@@ -7,6 +7,7 @@
 
 #include <linux/types.h>
 #include <linux/fs.h>
+#include <linux/err.h>
 
 struct proc_dir_entry;
 struct seq_file;
@@ -74,6 +75,9 @@ struct proc_dir_entry *proc_create_net_single_write(const char *name, umode_t mo
 						    proc_write_t write,
 						    void *data);
 
+/* pidfd (Linux 5.1), backport HyOS990 */
+struct pid *tgid_pidfd_to_pid(const struct file *file);
+
 #else /* CONFIG_PROC_FS */
 
 static inline void proc_root_init(void)
@@ -113,6 +117,11 @@ static inline int remove_proc_subtree(const char *name, struct proc_dir_entry *p
 #define proc_create_net_data(name, mode, parent, ops, state_size, data) ({NULL;})
 #define proc_create_net(name, mode, parent, state_size, ops) ({NULL;})
 #define proc_create_net_single(name, mode, parent, show, data) ({NULL;})
+
+static inline struct pid *tgid_pidfd_to_pid(const struct file *file)
+{
+	return ERR_PTR(-EBADF);
+}
 
 #endif /* CONFIG_PROC_FS */
 

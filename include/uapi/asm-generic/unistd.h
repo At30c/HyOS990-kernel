@@ -738,6 +738,10 @@ __SC_COMP(__NR_io_pgetevents, sys_io_pgetevents, compat_sys_io_pgetevents)
 __SYSCALL(__NR_rseq, sys_rseq)
 
 /* HyOS990: backports do Linux 5.x; os números seguem o upstream e o intervalo vazio cai em sys_ni_syscall. */
+#define __NR_pidfd_send_signal 424
+__SYSCALL(__NR_pidfd_send_signal, sys_pidfd_send_signal)
+#define __NR_pidfd_open 434
+__SYSCALL(__NR_pidfd_open, sys_pidfd_open)
 #define __NR_close_range 436
 __SYSCALL(__NR_close_range, sys_close_range)
 
