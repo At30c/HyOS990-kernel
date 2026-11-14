@@ -65,6 +65,9 @@ enum {
 	 * specified at mount time and thus is implemented here.
 	 */
 	CGRP_CPUSET_CLONE_CHILDREN,
+
+	/* Control group has to be killed. (cgroup.kill, Linux 5.14; backport HyOS990) */
+	CGRP_KILL,
 };
 
 /* cgroup_root->flags */
