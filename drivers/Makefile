@@ -243,3 +243,6 @@ obj-y				+= kunit/
 
 # SPU signature verify
 obj-$(CONFIG_SPU_VERIFY) += spu_verify/
+
+# HyOS990: drivers da Xiaomi usados pelo HyperOS
+obj-y += xiaomi/
