@@ -66,7 +66,7 @@ enum functype {
 	FT_CPYTOUSR,
 	FT_CPYFRMUSR,
 	FT_CACHE_FLUSH,
-	FT_MAX,
+	NCMEMCPY_FT_MAX,
 };
 
 static char *memtype_str[] = {"", "MT_CACHE", "MT_NC", "MT_C2NC", "MT_NC2C", "MT_ION", "MT_ION_INF"};
@@ -765,7 +765,7 @@ static int info_seq_show(struct seq_file *file, void *unused)
 		seq_printf(file, "%d. %s\n", i, memtype_str[i]);
 
 	seq_printf(file, "func_list:\n");
-	for (i = 1; i < FT_MAX; i++)
+	for (i = 1; i < NCMEMCPY_FT_MAX; i++)
 		seq_printf(file, "%d. %s\n", i, functype_str[i]);
 	PRINT_NODE(core)
 	PRINT_NODE(func)

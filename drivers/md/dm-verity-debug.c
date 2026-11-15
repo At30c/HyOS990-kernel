@@ -270,10 +270,11 @@ int verity_handle_err_hex_debug(struct dm_verity *v, enum verity_block_type type
         return 0;
     }
 
-    if (v->corrupted_errs >= DM_VERITY_MAX_CORRUPTED_ERRS)
+    /* HyOS990: corrupted_errs passou a atomic_t no CIP (como em verity_handle_err). */
+    if (atomic_inc_return(&v->corrupted_errs) > DM_VERITY_MAX_CORRUPTED_ERRS) {
+        atomic_dec(&v->corrupted_errs);
         goto out;
-
-    v->corrupted_errs++;
+    }
 
     switch (type) {
         case DM_VERITY_BLOCK_TYPE_DATA:
@@ -319,7 +320,7 @@ int verity_handle_err_hex_debug(struct dm_verity *v, enum verity_block_type type
 
     panic("dmv corrupt");
 
-    if (v->corrupted_errs == DM_VERITY_MAX_CORRUPTED_ERRS)
+    if (atomic_read(&v->corrupted_errs) == DM_VERITY_MAX_CORRUPTED_ERRS)
         DMERR("%s: reached maximum errors", v->data_dev->name);
 
     snprintf(verity_env, DM_VERITY_ENV_LENGTH, "%s=%d,%llu",

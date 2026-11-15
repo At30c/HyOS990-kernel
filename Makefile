@@ -956,6 +956,10 @@ KBUILD_CFLAGS   += $(call cc-option,-Wno-error=misleading-indentation)
 KBUILD_CFLAGS   += $(call cc-option,-Wno-error=dangling-else)
 KBUILD_CFLAGS   += $(call cc-option,-Wno-error=unused-but-set-variable)
 KBUILD_CFLAGS   += $(call cc-option,-Wno-error=single-bit-bitfield-constant-conversion)
+# Comparações entre enums diferentes (max77705, câmera) e o snprintf truncado de
+# propósito do registro de erros do MMC da Samsung (mesmo resultado do kernel de fábrica).
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=enum-compare)
+KBUILD_CFLAGS   += $(call cc-option,-Wno-error=format-truncation)
 
 # Ensure compilers do not transform certain loops into calls to wcslen()
 KBUILD_CFLAGS += -fno-builtin-wcslen

@@ -1902,9 +1902,6 @@ static int __dwc3_gadget_wakeup(struct dwc3 *dwc)
 	switch (link_state) {
 	case DWC3_LINK_STATE_RESET:
 	case DWC3_LINK_STATE_RX_DET:	/* in HS, means Early Suspend */
-#if defined(CONFIG_SOC_EXYNOS9830) /* To support L1*/
-	case DWC3_LINK_STATE_U2:	/* in HS, means SLEEP */
-#endif
 	case DWC3_LINK_STATE_U3:	/* in HS, means SUSPEND */
 	case DWC3_LINK_STATE_U2:	/* in HS, means Sleep (L1) */
 	case DWC3_LINK_STATE_U1:
@@ -2329,10 +2326,6 @@ static int dwc3_gadget_vbus_session(struct usb_gadget *g, int is_active)
 		return -EPERM;
 
 	is_active = !!is_active;
-
-	/* On 2.30a and above this bit enables U3/L2-L1 Suspend Events */
-	if (dwc->revision >= DWC3_REVISION_230A)
-		reg |= DWC3_DEVTEN_EOPFEN;
 
 	pr_info("usb: %s: is_active = %d, softconnect = %d, vbus_session = %d\n",
 			__func__, is_active, dwc->softconnect, dwc->vbus_session);

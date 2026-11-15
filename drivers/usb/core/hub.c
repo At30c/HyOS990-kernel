@@ -5206,6 +5206,7 @@ static void hub_port_connect(struct usb_hub *hub, int port1, u16 portstatus,
 #if defined(CONFIG_USB_NOTIFY_LAYER)
 	struct otg_notify *o_notify = get_otg_notify();
 #endif
+	bool retry_locked;
 
 #ifdef CONFIG_USB_DEBUG_DETAILED_LOG
 	dev_info(&port_dev->dev,
@@ -5213,7 +5214,6 @@ static void hub_port_connect(struct usb_hub *hub, int port1, u16 portstatus,
 		__func__, port1, portstatus, portchange,
 		portspeed(hub, portstatus));
 #endif
-	bool retry_locked;
 
 	/* Disconnect any existing devices under this port */
 	if (udev) {
