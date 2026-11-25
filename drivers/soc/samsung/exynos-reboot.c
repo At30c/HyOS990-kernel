@@ -174,6 +174,23 @@ static void exynos_reboot(enum reboot_mode mode, const char *cmd)
 
 	if (!exynos_pmu_base)
 		return;
+
+	/*
+	 * HyOS990: falhas e pedidos de fastboot vão para o bootloader (fastboot),
+	 * com ou sem motivo após vírgula; recovery com motivo vira recovery exato.
+	 * Download, upload, recovery explícito e demais comandos ficam como estão.
+	 */
+	if (cmd && (!strcmp(cmd, "bootloader") || !strncmp(cmd, "bootloader,", 11) ||
+		    !strcmp(cmd, "fastboot") || !strncmp(cmd, "fastboot,", 9) ||
+		    !strcmp(cmd, "bl") || !strncmp(cmd, "bl,", 3) ||
+		    !strcmp(cmd, "fb") || !strncmp(cmd, "fb,", 3))) {
+		dev_emerg(exynos_reboot_dev, "HyOS990: destino de reboot %s -> bootloader (fastboot)\n", cmd);
+		cmd = "bootloader";
+	} else if (cmd && !strncmp(cmd, "recovery,", 9)) {
+		dev_emerg(exynos_reboot_dev, "HyOS990: destino de reboot %s -> recovery\n", cmd);
+		cmd = "recovery";
+	}
+
 #ifdef CONFIG_EXYNOS_ACPM
 	exynos_acpm_reboot();
 #endif

@@ -18,6 +18,10 @@
 #include <linux/uaccess.h>
 #include <linux/sec_debug.h>
 
+#ifdef CONFIG_SEC_DEBUG_LAST_KMSG
+extern void hyos_cachelog_save(const char *reason);
+#endif
+
 /*
  * this indicates whether you can reboot with ctrl-alt-del: the default is yes
  */
@@ -71,6 +75,10 @@ EXPORT_SYMBOL_GPL(emergency_restart);
 
 void kernel_restart_prepare(char *cmd)
 {
+#ifdef CONFIG_SEC_DEBUG_LAST_KMSG
+	/* HyOS990: salva antes dos notifiers e do desligamento do disco. */
+	hyos_cachelog_save(cmd);
+#endif
 	blocking_notifier_call_chain(&reboot_notifier_list, SYS_RESTART, cmd);
 	system_state = SYSTEM_RESTART;
 	usermodehelper_disable();
@@ -260,6 +268,9 @@ EXPORT_SYMBOL_GPL(kernel_restart);
 
 static void kernel_shutdown_prepare(enum system_states state)
 {
+#ifdef CONFIG_SEC_DEBUG_LAST_KMSG
+	hyos_cachelog_save(state == SYSTEM_HALT ? "halt" : "poweroff");
+#endif
 	blocking_notifier_call_chain(&reboot_notifier_list,
 		(state == SYSTEM_HALT) ? SYS_HALT : SYS_POWER_OFF, NULL);
 	system_state = state;

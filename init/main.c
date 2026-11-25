@@ -1217,6 +1217,10 @@ static int __ref kernel_init(void *unused)
 	      "See Linux Documentation/admin-guide/init.rst for guidance.");
 }
 
+#ifdef CONFIG_SEC_DEBUG_LAST_KMSG
+extern void __init hyos_boot_watchdog_start(void);
+#endif
+
 static noinline void __init kernel_init_freeable(void)
 {
 	/*
@@ -1237,6 +1241,11 @@ static noinline void __init kernel_init_freeable(void)
 	smp_prepare_cpus(setup_max_cpus);
 
 	workqueue_init();
+
+#ifdef CONFIG_SEC_DEBUG_LAST_KMSG
+	/* HyOS990: temporizador independente do init e dos serviços Android. */
+	hyos_boot_watchdog_start();
+#endif
 
 	init_mm_internals();
 
