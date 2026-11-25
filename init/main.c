@@ -1150,6 +1150,8 @@ static inline void mark_readonly(void)
 extern void gpio_dvs_check_initgpio(void);
 #endif
 
+extern void __init hyos_ab_select(void);
+
 static int __ref kernel_init(void *unused)
 {
 	int ret;
@@ -1166,6 +1168,8 @@ static int __ref kernel_init(void *unused)
 #endif /* CONFIG_SEC_GPIO_DVS */
 	/* need to finish all async __init code before freeing the memory */
 	async_synchronize_full();
+	/* HyOS990: A/B slot from misc, before init reads the command line (hyos.ab=1 only). */
+	hyos_ab_select();
 	ftrace_free_init_mem();
 	jump_label_invalidate_initmem();
 	free_initmem();
