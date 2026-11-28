@@ -997,26 +997,66 @@ struct hyos_kexec_trace {
 	u64 fn;
 };
 
+/*
+ * HyOS990 kexec progress of the previous (old) kernel, written by machine_kexec (patch 0015) 128 bytes
+ * before the end of the ramoops region: last step (1 entry, 3 code copied, 4 before "Bye!", 5 after it,
+ * 6 interrupts masked, 7 (+0x10: EL2 soft restart) before the identity map, 8 before the jump to
+ * the physical __cpu_soft_restart; bit 8 = a contended spinlock was noted) and that lock.
+ */
+#define HYOS_KEXEC_PROGRESS_PHYS (0xeb308000UL + 0x8000UL - 128)
+#define HYOS_KEXEC_PROGRESS_MAGIC 0x32584b48 /* "HKX2" */
+
+/*
+ * The ramoops region is RAM in the linear map: arm64 ioremap() refuses RAM (it returns NULL), which
+ * silently disabled this trace until patch 0015. Use the linear address and clean/invalidate the
+ * cache lines around each access, so the record reaches DRAM before a watchdog reset and is read
+ * from DRAM after it.
+ */
+static void *hyos_kexec_ram(phys_addr_t phys)
+{
+	return pfn_valid(__phys_to_pfn(phys)) ? phys_to_virt(phys) : NULL;
+}
+
+static void hyos_kexec_progress_report(void)
+{
+	u64 *p = hyos_kexec_ram(HYOS_KEXEC_PROGRESS_PHYS);
+	u32 *w = (u32 *)p;
+
+	if (!p)
+		return;
+	__inval_dcache_area(p, 56);
+	if (READ_ONCE(w[0]) == HYOS_KEXEC_PROGRESS_MAGIC) {
+		pr_emerg("HyOS990 kexec progress: previous kernel stopped at step 0x%x; lock %px (%pS) val 0x%llx; callers %pS < %pS < %pS (0x%llx 0x%llx 0x%llx)\n",
+			 READ_ONCE(w[1]), (void *)(unsigned long)p[1], (void *)(unsigned long)p[1], p[2],
+			 (void *)(unsigned long)p[3], (void *)(unsigned long)p[4], (void *)(unsigned long)p[5],
+			 p[3], p[4], p[5]);
+		WRITE_ONCE(w[0], 0);
+		__flush_dcache_area(p, 56);
+	}
+}
+
 static void hyos_kexec_trace_report(void)
 {
-	struct hyos_kexec_trace __iomem *trace = ioremap(HYOS_KEXEC_TRACE_PHYS, sizeof(*trace));
+	struct hyos_kexec_trace *trace = hyos_kexec_ram(HYOS_KEXEC_TRACE_PHYS);
 
-	if (!trace)
-		return;
-	if (readl(&trace->magic) == HYOS_KEXEC_TRACE_MAGIC) {
-		u64 fn = readq(&trace->fn);
+	if (trace) {
+		__inval_dcache_area(trace, sizeof(*trace));
+		if (READ_ONCE(trace->magic) == HYOS_KEXEC_TRACE_MAGIC) {
+			u64 fn = READ_ONCE(trace->fn);
 
-		pr_emerg("HyOS990 kexec trace: previous kexec'd kernel stopped in initcall #%u %pS (0x%llx)\n",
-			 readl(&trace->count), (void *)(unsigned long)fn, fn);
-		writel(0, &trace->magic);
+			pr_emerg("HyOS990 kexec trace: previous kexec'd kernel stopped in initcall #%u %pS (0x%llx)\n",
+				 READ_ONCE(trace->count), (void *)(unsigned long)fn, fn);
+			WRITE_ONCE(trace->magic, 0);
+			__flush_dcache_area(trace, sizeof(*trace));
+		}
 	}
-	iounmap(trace);
+	hyos_kexec_progress_report();
 }
 
 static void hyos_kexec_trace_initcall(initcall_t fn)
 {
 	static void __iomem *inform3;
-	static struct hyos_kexec_trace __iomem *trace;
+	static struct hyos_kexec_trace *trace;
 	static u32 count;
 	static bool reported;
 
@@ -1032,12 +1072,12 @@ static void hyos_kexec_trace_initcall(initcall_t fn)
 	if (inform3)
 		writel((u32)(unsigned long)fn, inform3);
 	if (!trace)
-		trace = ioremap(HYOS_KEXEC_TRACE_PHYS, sizeof(*trace));
+		trace = hyos_kexec_ram(HYOS_KEXEC_TRACE_PHYS);
 	if (trace) {
-		writeq((u64)(unsigned long)fn, &trace->fn);
-		writel(++count, &trace->count);
-		writel(HYOS_KEXEC_TRACE_MAGIC, &trace->magic);
-		wmb();
+		WRITE_ONCE(trace->fn, (u64)(unsigned long)fn);
+		WRITE_ONCE(trace->count, ++count);
+		WRITE_ONCE(trace->magic, HYOS_KEXEC_TRACE_MAGIC);
+		__flush_dcache_area(trace, sizeof(*trace));
 	}
 }
 
