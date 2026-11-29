@@ -1,5 +1,22 @@
 # HyOS990 kernel (LineageOS base)
 
+## Credits: LineageOS
+
+This kernel **is the LineageOS kernel** for the Exynos 990 Galaxy S20 family
+(`android_kernel_samsung_universal9830`), maintained by the LineageOS project and its device
+maintainers, on top of Samsung's open-source release. All the work of bringing this kernel to a
+modern Android belongs to them; HyOS990 only adds the patch series described below. Thank you,
+LineageOS.
+
+- Source: https://github.com/LineageOS/android_kernel_samsung_universal9830
+- Base commit: `97369af7bbd66581d3e993fea083f3eed02d3c20`
+- LineageOS: https://lineageos.org
+
+Please report problems of this branch to HyOS990, not to LineageOS: the HyOS990 patches change the
+kernel's behaviour.
+
+## About
+
 Kernel of HyOS990, the HyperOS port for the Samsung Galaxy S20+ (Exynos 990: `y2s` SM-G986B,
 `y2slte` SM-G985F). Since 29/11/2026 this `lineage` branch is the main kernel of the project; the
 older `cip-merge` (Samsung source with CIP) and `master` branches are kept for reference.
