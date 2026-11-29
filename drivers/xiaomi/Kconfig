@@ -3,5 +3,6 @@
 menu "Drivers da Xiaomi (HyperOS)"
 
 source "drivers/xiaomi/hypsys_netlink/Kconfig"
+source "drivers/xiaomi/millet/Kconfig"
 
 endmenu
