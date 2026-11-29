@@ -1764,6 +1764,10 @@ static ssize_t sconfig_show(struct device *dev,
 	return scnprintf(buf, PAGE_SIZE, "%d\n", atomic_read(&thermal_message_sconfig));
 }
 
+#ifdef CONFIG_HYOS_PERF
+void hyperos_perf_thermal_scene(int scene);
+#endif
+
 static ssize_t sconfig_store(struct device *dev, struct device_attribute *attr,
 			     const char *buf, size_t len)
 {
@@ -1772,6 +1776,10 @@ static ssize_t sconfig_store(struct device *dev, struct device_attribute *attr,
 	if (kstrtoint(strim((char *)buf), 10, &val))
 		return -EINVAL;
 	atomic_set(&thermal_message_sconfig, val);
+#ifdef CONFIG_HYOS_PERF
+	/* HyOS990: the thermal scene also selects the hyperos_perf frequency caps. */
+	hyperos_perf_thermal_scene(val);
+#endif
 	return len;
 }
 static DEVICE_ATTR_RW(sconfig);
