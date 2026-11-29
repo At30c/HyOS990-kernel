@@ -797,10 +797,10 @@ static int hyos_boot_timer_thread(void *unused)
 		if (hyos_boot_expired(ktime_get_boottime_seconds())) {
 			if (atomic_cmpxchg(&hyos_boot_state, 0, 2) != 0)
 				return 0;
-			pr_emerg("HyOS990 boot timer: prazo de %u segundos vencido; fastboot\n",
+			pr_emerg("HyOS990 boot timer: prazo de %u segundos vencido; recovery\n",
 				hyos_boot_timeout);
 			/* kernel_restart solicita a cópia dos logs, com espera limitada. */
-			kernel_restart("bootloader");
+			kernel_restart("recovery");
 			return 0;
 		}
 		wait_event_timeout(hyos_boot_events,

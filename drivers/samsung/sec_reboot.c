@@ -317,16 +317,17 @@ static void sec_reboot(enum reboot_mode reboot_mode, const char *cmd)
 	local_irq_disable();
 
 	/*
-	 * HyOS990: falhas e pedidos de fastboot vão para o bootloader (fastboot),
-	 * com ou sem motivo após vírgula; recovery com motivo vira recovery exato.
-	 * Download, upload, recovery explícito e demais comandos ficam como estão.
+	 * HyOS990: bootloader/fastboot requests (init failures, critical services and
+	 * the boot timer) go to recovery, with or without a reason after a comma;
+	 * recovery with a reason becomes plain recovery. Download, upload and the other
+	 * commands are kept.
 	 */
 	if (cmd && (!strcmp(cmd, "bootloader") || !strncmp(cmd, "bootloader,", 11) ||
 		    !strcmp(cmd, "fastboot") || !strncmp(cmd, "fastboot,", 9) ||
 		    !strcmp(cmd, "bl") || !strncmp(cmd, "bl,", 3) ||
 		    !strcmp(cmd, "fb") || !strncmp(cmd, "fb,", 3))) {
-		pr_emerg("HyOS990: destino de reboot %s -> bootloader (fastboot)\n", cmd);
-		cmd = "bootloader";
+		pr_emerg("HyOS990: destino de reboot %s -> recovery\n", cmd);
+		cmd = "recovery";
 	} else if (cmd && !strncmp(cmd, "recovery,", 9)) {
 		pr_emerg("HyOS990: destino de reboot %s -> recovery\n", cmd);
 		cmd = "recovery";
