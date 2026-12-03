@@ -707,6 +707,10 @@ static int __init hyos_cachelog_init(void)
 {
 	struct task_struct *thread;
 
+	/* The loader kernel only kexecs: its boot is not the one to record. */
+	if (IS_ENABLED(CONFIG_HYOS_LOADER))
+		return 0;
+
 	thread = kthread_run(hyos_cachelog_thread, NULL, "hyos-cachelog");
 	if (IS_ERR(thread))
 		pr_err("HyOS990 cachelog: não foi possível criar thread (%ld)\n",
@@ -843,6 +847,10 @@ void __init hyos_boot_watchdog_start(void)
 	struct task_struct *thread;
 	struct proc_dir_entry *entry;
 
+	if (IS_ENABLED(CONFIG_HYOS_LOADER)) {
+		pr_info("HyOS990 boot timer: loader kernel, not armed\n");
+		return;
+	}
 	if (!hyos_boot_timeout || hyos_boot_skip(saved_command_line)) {
 		pr_info("HyOS990 boot timer: desativado neste boot\n");
 		return;
