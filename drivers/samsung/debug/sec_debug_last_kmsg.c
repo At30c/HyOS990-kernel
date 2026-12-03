@@ -9,6 +9,8 @@
  * published by the Free Software Foundation.
  */
 
+#include <linux/string.h>
+#include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/uaccess.h>
 #include <linux/slab.h>
@@ -830,10 +832,15 @@ static int hyos_boot_timer_thread(void *unused)
 		if (hyos_boot_expired(ktime_get_boottime_seconds())) {
 			if (atomic_cmpxchg(&hyos_boot_state, 0, 2) != 0)
 				return 0;
-			pr_emerg("HyOS990 boot timer: prazo de %u segundos vencido; recovery\n",
-				hyos_boot_timeout);
-			/* kernel_restart solicita a cópia dos logs, com espera limitada. */
-			kernel_restart("recovery");
+			pr_emerg("HyOS990 boot timer: prazo de %u segundos vencido; %s\n",
+				hyos_boot_timeout, strstr(saved_command_line, "sbl.kexec=1") ?
+				"normal restart (ShitBootloader)" : "recovery");
+			/*
+			 * kernel_restart solicita a cópia dos logs, com espera limitada.
+			 * HyOS990 (02/12/2026): with the ShitBootloader loader (sbl.kexec=1) the
+			 * restart is normal, so the loader counts the failed boot and rolls back.
+			 */
+			kernel_restart(strstr(saved_command_line, "sbl.kexec=1") ? NULL : "recovery");
 			return 0;
 		}
 		wait_event_timeout(hyos_boot_events,
