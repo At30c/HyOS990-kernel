@@ -2512,6 +2512,8 @@ static int sec_ts_probe(struct i2c_client *client, const struct i2c_device_id *i
 
 	ts->client = client;
 	ts->plat_data = pdata;
+	/* HyOS990: low power sensitivity on by default (re-sent on every low power entry). */
+	ts->lp_sensitivity = 1;
 	ts->crc_addr = 0x0001FE00;
 	ts->fw_addr = 0x00002000;
 	ts->para_addr = 0x18000;
@@ -3140,6 +3142,16 @@ int sec_ts_set_lowpowermode(struct sec_ts_data *ts, u8 mode)
 	if (mode) {
 		if (ts->prox_power_off) 
 			sec_ts_set_prox_power_off(ts, 1);
+		/*
+		 * HyOS990: the firmware forgets the low power sensitivity on a chip reset and only
+		 * applies it before entering low power; userspace (set_low_power_sensitivity) does
+		 * not see every entry, so double tap and the reader press failed until the next
+		 * command. Write the stored value on every entry.
+		 */
+		if (ts->lp_sensitivity &&
+		    ts->sec_ts_i2c_write(ts, SEC_TS_CMD_SET_LOW_POWER_SENSITIVITY,
+					 &ts->lp_sensitivity, 1) < 0)
+			input_err(true, &ts->client->dev, "%s: low power sensitivity failed\n", __func__);
 
 		sec_ts_set_utc_sponge(ts);
 
