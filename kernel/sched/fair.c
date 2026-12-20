@@ -22,6 +22,8 @@
  */
 #include "sched.h"
 
+#include <linux/hyos_qos.h>
+
 #include <trace/events/sched.h>
 #include <trace/events/ems_debug.h>
 
@@ -7638,6 +7640,20 @@ static void check_preempt_wakeup(struct rq *rq, struct task_struct *p, int wake_
 	find_matching_se(&se, &pse);
 	update_curr(cfs_rq_of(se));
 	BUG_ON(!pse);
+
+	/* HyOS990: a higher /dev/xr_fbt level preempts a lower one, and not the other way. */
+	if (hyos_qos_preempt) {
+		unsigned int level = hyos_qos_level(p), curr_level = hyos_qos_level(curr);
+
+		if (level > curr_level) {
+			if (!next_buddy_marked)
+				set_next_buddy(pse);
+			goto preempt;
+		}
+		if (level < curr_level)
+			return;
+	}
+
 	if (wakeup_preempt_entity(se, pse) == 1) {
 		/*
 		 * Bias pick_next to pick the sched entity that is

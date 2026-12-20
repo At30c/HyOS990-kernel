@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0
+config HYOS_XR_FBT
+	bool "Xiaomi thread QoS device (/dev/xr_fbt) on the Exynos Mobile Scheduler"
+	depends on SCHED_EMS && SCHED_TUNE && SMP
+	default y
+	help
+	  HyperOS (libxqos) marks the threads that draw an animation through
+	  /dev/xr_fbt. This driver implements its requests on the Samsung EMS
+	  scheduler: the marked threads prefer the fast cores, wake up first
+	  and raise the frequency of the core they run on.

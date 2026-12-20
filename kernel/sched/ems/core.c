@@ -9,6 +9,7 @@
 
 #include "../sched.h"
 #include "ems.h"
+#include <linux/hyos_qos.h>
 
 #define CREATE_TRACE_POINTS
 #include <trace/events/ems.h>
@@ -114,6 +115,11 @@ combine_cpumask:
 	 */
 	cpumask_and(&fit_cpus, &cpus_allowed, &ontime_fit_cpus);
 	cpumask_andnot(&fit_cpus, &fit_cpus, &overcap_cpus);
+
+	/* HyOS990: a thread boosted through /dev/xr_fbt uses the fast cpus that still have room. */
+	if (hyos_qos_boosted(p) && hyos_qos_prefer_fast &&
+			cpumask_intersects(&fit_cpus, &hyos_qos_fast_cpus))
+		cpumask_and(&fit_cpus, &fit_cpus, &hyos_qos_fast_cpus);
 
 	/*
 	 * Case: task migration

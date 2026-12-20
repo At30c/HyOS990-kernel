@@ -982,6 +982,9 @@ struct rq {
 
 	unsigned long		cpu_capacity;
 	unsigned long		cpu_capacity_orig;
+#ifdef CONFIG_HYOS_XR_FBT
+	unsigned int		hyos_qos_nr;	/* queued threads boosted through /dev/xr_fbt */
+#endif
 
 	struct callback_head	*balance_callback;
 

@@ -20,6 +20,7 @@
 
 #include "../sched.h"
 #include "ems.h"
+#include <linux/hyos_qos.h>
 
 static char *stune_group_name[] = {
 	"root",
@@ -365,6 +366,9 @@ int emstune_sched_policy(struct task_struct *p)
 	if (unlikely(!emstune_initialized))
 		return 0;
 
+	if (hyos_qos_drawing(p) && hyos_qos_prefer_fast)
+		return SCHED_POLICY_PERF;
+
 	st_idx = schedtune_task_group_idx(p);
 
 	return cur_set.sched_policy.policy[st_idx];
@@ -479,6 +483,11 @@ unsigned long emstune_freq_boost(int cpu, unsigned long util)
 	unsigned long capacity = capacity_cpu(cpu, 0);
 	unsigned long boosted_util = 0;
 	long long margin = 0;
+
+#ifdef CONFIG_HYOS_XR_FBT
+	if (READ_ONCE(cpu_rq(cpu)->hyos_qos_nr))
+		boost = max(boost, hyos_qos_freq_boost);
+#endif
 
 	if (!boost)
 		return util;

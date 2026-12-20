@@ -11,6 +11,8 @@
 
 #include "sched.h"
 
+#include <linux/hyos_qos.h>
+
 bool schedtune_initialized = false;
 extern struct reciprocal_value schedtune_spc_rdiv;
 
@@ -538,6 +540,9 @@ int schedtune_task_boost(struct task_struct *p)
 	st = task_schedtune(p);
 	task_boost = st->boost;
 	rcu_read_unlock();
+
+	if (hyos_qos_drawing(p))
+		task_boost = max(task_boost, hyos_qos_task_boost);
 
 	return task_boost;
 }

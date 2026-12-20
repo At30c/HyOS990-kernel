@@ -7,6 +7,8 @@
  */
 #include "sched.h"
 
+#include <linux/hyos_qos.h>
+
 #include <linux/nospec.h>
 
 #include <linux/kcov.h>
@@ -1402,6 +1404,28 @@ bool uclamp_latency_sensitive(struct task_struct *p)
 static inline void init_uclamp(void) { }
 #endif /* CONFIG_UCLAMP_TASK */
 
+/* HyOS990: counts the queued drawing threads of /dev/xr_fbt. Called with the rq locked. */
+static inline void hyos_qos_enqueue(struct rq *rq, struct task_struct *p)
+{
+#ifdef CONFIG_HYOS_XR_FBT
+	if (hyos_qos_drawing(p) && !p->hyos_qos_queued) {
+		p->hyos_qos_queued = 1;
+		WRITE_ONCE(rq->hyos_qos_nr, rq->hyos_qos_nr + 1);
+	}
+#endif
+}
+
+static inline void hyos_qos_dequeue(struct rq *rq, struct task_struct *p)
+{
+#ifdef CONFIG_HYOS_XR_FBT
+	/* the level may have changed meanwhile: only the mark of the enqueue counts */
+	if (p->hyos_qos_queued) {
+		p->hyos_qos_queued = 0;
+		WRITE_ONCE(rq->hyos_qos_nr, rq->hyos_qos_nr - 1);
+	}
+#endif
+}
+
 static inline void enqueue_task(struct rq *rq, struct task_struct *p, int flags)
 {
 	if (!(flags & ENQUEUE_NOCLOCK))
@@ -1415,6 +1439,7 @@ static inline void enqueue_task(struct rq *rq, struct task_struct *p, int flags)
 	update_cpu_active_ratio(rq, p, EMS_PART_ENQUEUE);
 
 	uclamp_rq_inc(rq, p);
+	hyos_qos_enqueue(rq, p);
 	p->sched_class->enqueue_task(rq, p, flags);
 }
 
@@ -1431,6 +1456,7 @@ static inline void dequeue_task(struct rq *rq, struct task_struct *p, int flags)
 	update_cpu_active_ratio(rq, p, EMS_PART_DEQUEUE);
 
 	uclamp_rq_dec(rq, p);
+	hyos_qos_dequeue(rq, p);
 	p->sched_class->dequeue_task(rq, p, flags);
 }
 
@@ -2846,6 +2872,10 @@ int wake_up_state(struct task_struct *p, unsigned int state)
  */
 static void __sched_fork(unsigned long clone_flags, struct task_struct *p)
 {
+#ifdef CONFIG_HYOS_XR_FBT
+	p->hyos_qos			= 0;
+	p->hyos_qos_queued		= 0;
+#endif
 	p->on_rq			= 0;
 
 	p->se.on_rq			= 0;

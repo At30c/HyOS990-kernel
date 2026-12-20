@@ -811,6 +811,11 @@ struct task_struct {
 	int				nr_cpus_allowed;
 	cpumask_t			cpus_allowed;
 	cpumask_t			aug_cpus_allowed;
+#ifdef CONFIG_HYOS_XR_FBT
+	/* HyOS990: level set through /dev/xr_fbt, and whether this task is in rq->hyos_qos_nr */
+	unsigned int			hyos_qos;
+	unsigned int			hyos_qos_queued;
+#endif
 	cpumask_t			cpus_requested;
 
 #ifdef CONFIG_PREEMPT_RCU
