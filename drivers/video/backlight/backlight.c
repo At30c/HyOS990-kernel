@@ -105,6 +105,17 @@ static void backlight_generate_event(struct backlight_device *bd,
 {
 	char *envp[2];
 
+	/*
+	 * HyOS990: no uevent for a brightness written by userspace. The Composer HAL writes it on every
+	 * step of an automatic brightness ramp, and for each uevent ueventd walks the SELinux contexts of
+	 * the device (about 7 ms of cpu). Nothing in Android listens to it; poll on actual_brightness
+	 * still works.
+	 */
+	if (reason == BACKLIGHT_UPDATE_SYSFS) {
+		sysfs_notify(&bd->dev.kobj, NULL, "actual_brightness");
+		return;
+	}
+
 	switch (reason) {
 	case BACKLIGHT_UPDATE_SYSFS:
 		envp[0] = "SOURCE=sysfs";
