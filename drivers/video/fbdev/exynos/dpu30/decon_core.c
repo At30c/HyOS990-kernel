@@ -5941,6 +5941,17 @@ static int decon_remove(struct platform_device *pdev)
 	return 0;
 }
 
+#if IS_ENABLED(CONFIG_HYOS_LOADER)
+/*
+ * HyOS990 (17/12/2026): decon.kexec_keep_config=1 (written by the ShitBootloader before it kexecs a
+ * one-shot test kernel) stops the DECON without the software reset, so its output, interface and
+ * DSC set-up stay for a kernel that only restarts the scan-out (the HyAndSSM 6.18 bring-up). The
+ * normal kexec of a slot kernel keeps the reset.
+ */
+static bool hyos_kexec_keep_config;
+module_param_named(kexec_keep_config, hyos_kexec_keep_config, bool, 0644);
+#endif
+
 static void decon_shutdown(struct platform_device *pdev)
 {
 	struct decon_device *decon = platform_get_drvdata(pdev);
@@ -5961,11 +5972,13 @@ static void decon_shutdown(struct platform_device *pdev)
 		decon_hiber_block_exit(decon);
 		if (IS_DECON_ON_STATE(decon)) {
 			decon_to_psr_info(decon, &psr);
-			if (decon_reg_stop(decon->id, decon->dt.out_idx[0], &psr, true, decon->lcd_info->fps) < 0)
+			if (decon_reg_stop(decon->id, decon->dt.out_idx[0], &psr, !hyos_kexec_keep_config,
+					   decon->lcd_info->fps) < 0)
 				decon_warn("%s: DECON did not stop\n", __func__);
 			decon_dpp_stop(decon, false);
 		}
-		decon_info("%s: kexec, DECON stopped, DSIM and panel kept on\n", __func__);
+		decon_info("%s: kexec, DECON stopped%s, DSIM and panel kept on\n", __func__,
+			   hyos_kexec_keep_config ? " (configuration kept)" : "");
 		return;
 	}
 #endif
