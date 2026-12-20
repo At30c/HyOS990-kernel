@@ -985,6 +985,16 @@ static int exynos_tmu_probe(struct platform_device *pdev)
 	struct exynos_tmu_data *data;
 	int ret;
 
+	/*
+	 * HyOS990 (17/12/2026): the ShitBootloader loader kernel must not register the thermal zones
+	 * with the APM firmware. When it did, the real kernel it starts with kexec read the 10 C minimum
+	 * on the CPU, ISP and NPU sensors after its first deep suspend, for good (y2slte: the same real
+	 * kernel booted directly kept real readings across forced suspends). The hardware thermal trip
+	 * still protects the SoC during the few seconds the loader runs.
+	 */
+	if (IS_ENABLED(CONFIG_HYOS_LOADER))
+		return -ENODEV;
+
 	data = devm_kzalloc(&pdev->dev, sizeof(struct exynos_tmu_data),
 					GFP_KERNEL);
 	if (!data)
