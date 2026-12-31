@@ -13,6 +13,7 @@
 
 #include <linux/atomic.h>
 #include <linux/kthread.h>
+#include <linux/ratelimit.h>
 #include <linux/string.h>
 #include <linux/spinlock.h>
 #include <linux/wait.h>
@@ -49,6 +50,23 @@ static DECLARE_WAIT_QUEUE_HEAD(tz_iwlog_wq);
 static atomic_t tz_iwlog_request = ATOMIC_INIT(0);
 
 static struct task_struct *tz_iwlog_kthread;
+
+/*
+ * HyOS990: the Samsung face recognition trusted app (sec_fr) prints about 30 lines for every camera
+ * frame of a face scan, about 2000 lines for one unlock, and with them the kernel log kept only the
+ * last 38 s. Its lines are rate limited (40 every 5 s, then the count of the dropped ones); the other
+ * trusted apps (keymaster, fingerprint...) print as before.
+ */
+static DEFINE_RATELIMIT_STATE(tz_iwlog_sec_fr_rs, 5 * HZ, 40);
+
+static bool tz_iwlog_line_allowed(const char *line)
+{
+	/* "_fr : " is the same prefix after a line split between two reads. */
+	if (!strnstr(line, "sec_fr : ", 16) && strncmp(line, "_fr : ", 6))
+		return true;
+
+	return ___ratelimit(&tz_iwlog_sec_fr_rs, "tzdev sec_fr log");
+}
 
 static void tz_iwlog_buffer_print(const char *buf, unsigned int count)
 {
@@ -92,7 +110,7 @@ static void tz_iwlog_buffer_print(const char *buf, unsigned int count)
 
 		ps->line[ps->line_len] = 0;
 
-		bytes_printed = 0;
+		bytes_printed = tz_iwlog_line_allowed(ps->line) ? 0 : ps->line_len;
 		while (bytes_printed < ps->line_len) {
 			tmp = printk(TZ_IWLOG_PREFIX "%s\n", &ps->line[bytes_printed]);
 			if (!tmp)
